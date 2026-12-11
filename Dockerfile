@@ -1,5 +1,5 @@
 
-# docker buildx build  -t pycrtm-base:test --ssh default --platform linux/amd64 --progress=plain -f Dockerfile  .
+# docker buildx build  -t pycrtm-base:test --platform linux/amd64 --progress=plain -f Dockerfile  .
 
 ARG PYTHON_VERSION=3.12
 ARG USERNAME=wxs
@@ -39,7 +39,6 @@ RUN apt-get update && \
     libnetcdff-dev \
     openmpi-bin \
     ecbuild \
-    ssh \
     ca-certificates \
     patch \
     pipx \
@@ -54,11 +53,9 @@ USER $USERNAME
 # Set up working directory
 WORKDIR /home/$USERNAME 
 
-# Add github to known hosts
-RUN mkdir -p -m 0700 ~/.ssh && ssh-keyscan github.com >> ~/.ssh/known_hosts
-
 ARG CRTM_VERSION=3.1.1
-RUN --mount=type=ssh,mode=0666 GIT_LFS_SKIP_SMUDGE=1 git clone -b release/REL-${CRTM_VERSION} --depth 1 git@github.com:OrbitalMicro/crtm3.git /home/$USERNAME/crtm
+# RUN --mount=type=ssh,mode=0666 GIT_LFS_SKIP_SMUDGE=1 git clone -b release/REL-${CRTM_VERSION} --depth 1 git@github.com:OrbitalMicro/crtm3.git /home/$USERNAME/crtm
+RUN GIT_LFS_SKIP_SMUDGE=1 git clone -b v${CRTM_VERSION} --depth 1 https://github.com/JCSDA/CRTMv3.git /home/$USERNAME/crtm
 
 # # Unpack data files
 # Download and extract additional coefficient files for CRTM
@@ -67,12 +64,12 @@ ARG CRTM_FIX_REL_CACHEBUSTER=0
 RUN wget --quiet -O /tmp/fix_REL.tgz https://bin.ssec.wisc.edu/pub/s4/CRTM/fix_REL-${CRTM_COEFFICIENT_VERSION}.tgz && \
     mkdir /home/$USERNAME/crtm/fix && \
     tar -xzf /tmp/fix_REL.tgz --directory /home/$USERNAME/crtm/fix --strip-components=2 --wildcards \
-        '*/AerosolCoeff/Little_Endian/AerosolCoeff.bin' \
-        '*/CloudCoeff/Little_Endian/CloudCoeff.bin' \
-        '*/EmisCoeff/IR_Water/Little_Endian/Nalli.IRwater.EmisCoeff.bin' \
-        '*/EmisCoeff/MW_Water/Little_Endian/FASTEM6.MWwater.EmisCoeff.bin' \
-        '*/SpcCoeff/Little_Endian/atms_npp.SpcCoeff.bin' \
-        '*/TauCoeff/ODAS/Little_Endian/atms_npp.TauCoeff.bin' && \
+    '*/AerosolCoeff/Little_Endian/AerosolCoeff.bin' \
+    '*/CloudCoeff/Little_Endian/CloudCoeff.bin' \
+    '*/EmisCoeff/IR_Water/Little_Endian/Nalli.IRwater.EmisCoeff.bin' \
+    '*/EmisCoeff/MW_Water/Little_Endian/FASTEM6.MWwater.EmisCoeff.bin' \
+    '*/SpcCoeff/Little_Endian/atms_npp.SpcCoeff.bin' \
+    '*/TauCoeff/ODAS/Little_Endian/atms_npp.TauCoeff.bin' && \
     rm /tmp/fix_REL.tgz
 
 COPY 0002-fix-phase-element-checks.patch /tmp/
@@ -94,12 +91,12 @@ USER $USERNAME
 # Retain only the GEMS defaults and ATMS validation coefficients.
 RUN mkdir /home/$USERNAME/crtm-coefficients && \
     cp crtm/fix/AerosolCoeff/Little_Endian/AerosolCoeff.bin \
-       crtm/fix/CloudCoeff/Little_Endian/CloudCoeff.bin \
-       crtm/fix/EmisCoeff/IR_Water/Little_Endian/Nalli.IRwater.EmisCoeff.bin \
-       crtm/fix/EmisCoeff/MW_Water/Little_Endian/FASTEM6.MWwater.EmisCoeff.bin \
-       crtm/fix/SpcCoeff/Little_Endian/atms_npp.SpcCoeff.bin \
-       crtm/fix/TauCoeff/ODAS/Little_Endian/atms_npp.TauCoeff.bin \
-       /home/$USERNAME/crtm-coefficients/
+    crtm/fix/CloudCoeff/Little_Endian/CloudCoeff.bin \
+    crtm/fix/EmisCoeff/IR_Water/Little_Endian/Nalli.IRwater.EmisCoeff.bin \
+    crtm/fix/EmisCoeff/MW_Water/Little_Endian/FASTEM6.MWwater.EmisCoeff.bin \
+    crtm/fix/SpcCoeff/Little_Endian/atms_npp.SpcCoeff.bin \
+    crtm/fix/TauCoeff/ODAS/Little_Endian/atms_npp.TauCoeff.bin \
+    /home/$USERNAME/crtm-coefficients/
 
 
 # Configure pipx to install to known location

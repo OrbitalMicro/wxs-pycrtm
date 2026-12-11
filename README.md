@@ -22,9 +22,9 @@ This `README` has 4 parts:
 ## 1. Installation:
 Python >=3.11.5,<3.14 is required. The wheel build matrix covers Python 3.11,
 3.12, and 3.13.
-The Docker builder uses CRTM 3.1.1 and the upstream `fix_REL-3.1.1.2`
-coefficient archive. Build it with SSH agent forwarding, for example
-`docker buildx build --ssh default --target crtm-builder -t crtm-builder:crtmv3 .`.
+The Docker builder uses CRTM 3.1.1 from the public JCSDA repository and the
+upstream `fix_REL-3.1.1.2` coefficient archive. Build it with
+`docker buildx build --target crtm-builder -t crtm-builder:crtmv3 .`.
 The CRTM clone skips Git LFS downloads; its LFS-managed test data is not
 included in the builder image.
 Only six little-endian coefficient files are extracted and included in the images:
@@ -42,8 +42,7 @@ The wrapper extension explicitly uses f2py's Meson backend on all Python version
 to avoid the legacy distutils backend's incompatibility with current setuptools.
 The image backports CRTM commit `76a75f04fe16165ffd36865ea86606f12bfaceaf`
 to fix phase-element checks when cloud or aerosol coefficients are not loaded.
-The GitHub workflow requires a `CRTM3_DEPLOY_KEY` secret with access to
-`OrbitalMicro/crtm3`. Build a matching pyCRTM wheel and pygems base image
+Build a matching pyCRTM wheel and pygems base image
 together; a wheel compiled against CRTM 2.4 cannot be used with CRTM 3
 coefficients.
 
