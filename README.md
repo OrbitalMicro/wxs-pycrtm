@@ -20,6 +20,32 @@ This `README` has 4 parts:
 ---------------------------------------------------------------------------------------- 
 
 ## 1. Installation:
+Python >=3.11.5,<3.14 is required. The wheel build matrix covers Python 3.11,
+3.12, and 3.13.
+The Docker builder uses CRTM 3.1.1 from the public JCSDA repository and the
+upstream `fix_REL-3.1.1.2` coefficient archive. Build it with
+`docker buildx build --target crtm-builder -t crtm-builder:crtmv3 .`.
+The CRTM clone skips Git LFS downloads; its LFS-managed test data is not
+included in the builder image.
+Only six little-endian coefficient files are extracted and included in the images:
+`CloudCoeff.bin`, `FASTEM6.MWwater.EmisCoeff.bin`, `AerosolCoeff.bin`,
+`Nalli.IRwater.EmisCoeff.bin`, `atms_npp.SpcCoeff.bin`, and the ODAS
+`atms_npp.TauCoeff.bin`. The aerosol and IR-water defaults are retained because
+pyCRTM's missing-file fallback otherwise changes the cloud format to netCDF.
+This supports GEMS microwave pseudodata (with its sensor coefficients supplied by
+the processing image) and default ATMS validation. Other sensors and alternative
+cloud models require additional coefficients; the CrIS, CloudSat, and TAMU-cloud
+examples are not supported by this reduced coefficient set.
+The coefficient archive is downloaded, selectively extracted, and deleted in
+one Docker layer so the archive itself is not retained in the image.
+The wrapper extension explicitly uses f2py's Meson backend on all Python versions
+to avoid the legacy distutils backend's incompatibility with current setuptools.
+The image backports CRTM commit `76a75f04fe16165ffd36865ea86606f12bfaceaf`
+to fix phase-element checks when cloud or aerosol coefficients are not loaded.
+Build a matching pyCRTM wheel and pygems base image
+together; a wheel compiled against CRTM 2.4 cannot be used with CRTM 3
+coefficients.
+
 For a quicker install experience users may choose to install using the `make_it_so.sh` which will install conda along with the required packages in a miniconda environment `pycrtm`. There are four options `apple_silicon` for Macs with an M2/M3/M4/M? processor, `apple_intel` to install miniconda for Macs with an intel processor, `linux` for all other linux systems, `skip_install` which will skip installing miniconda and attempt to overwrite a `pycrtm` miniconda environment, `skip_create` which will use an existing miniconda pycrtm environment, and `skip_crtm_download` which will skip downloading CRTMv3 in addition to skipping the creation of a miniconda environment. Users are cautioned to look over the script to make sure it will not overwrite existing installs, or fill up your home directory, if space is limited. For example if your system does not have a python install and you a starting from scratch on an M4 Mac simply type:
 ```
 ./make_it_so.sh apple_silicon 
